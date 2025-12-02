@@ -117,13 +117,19 @@ class MovieRecommender:
                 g[0] for g in Counter(all_genres).most_common(5)
             ]
         
+        print(f"\n=== USER PREFERENCE ANALYSIS ===")
+        print(f"Total rated movies: {len(user_movies)}")
+        print(f"Average rating: {preferences['avg_rating']:.2f}")
+        print(f"\nTop 10 Genre Preferences:")
+        for genre, score in list(preferences['genres'].items())[:10]:
+            print(f"  {genre}: {score:.2f}")
+        
         return preferences
     
     def calculate_similarity_score(self, movie: pd.Series, preferences: Dict, 
                                    watched_titles: set) -> float:
         
         #Calculate how well a movie matches user preferences
-        
         
         # Skip if already watched
         if movie['title'] in watched_titles:
@@ -133,22 +139,27 @@ class MovieRecommender:
         
         # Genre matching (40% weight)
         movie_genres = set(movie['genre_list'])
-        genre_score = 0
-        genre_match_count = 0
         
-        for genre in movie_genres:
-            if genre in preferences['genres']:
-                genre_score += preferences['genres'][genre]
-                genre_match_count += 1
-        
-        if genre_match_count > 0:
-            score += (genre_score / genre_match_count) * 0.4
+        if len(movie_genres) > 0 and len(preferences['genres']) > 0:
+            # Calculate average preference score for this movie's genres
+            genre_scores_list = []
+            for genre in movie_genres:
+                if genre in preferences['genres']:
+                    genre_scores_list.append(preferences['genres'][genre])
+            
+            if genre_scores_list:
+                # Use the average of matched genres, normalized by user's rating scale
+                avg_genre_score = np.mean(genre_scores_list)
+                # Normalize by user's average rating (so a 4.0 in genres becomes relative to their typical rating)
+                normalized_score = avg_genre_score / preferences['avg_rating']
+                score += min(normalized_score, 1.0) * 0.4
         
         # High cvbvrated genre bonus (10% weight)
         high_rated_match = len(movie_genres.intersection(
             set(preferences['high_rated_genres'])
         ))
-        score += (high_rated_match / max(len(preferences['high_rated_genres']), 1)) * 0.1
+        if len(preferences['high_rated_genres']) > 0:
+            score += (high_rated_match / len(preferences['high_rated_genres'])) * 0.1
         
         # TMDb vote average (20% weight) - prefer highly rated movies
         # Normalize to 0-1 scale (assuming vote_average is 0-10)
@@ -162,7 +173,7 @@ class MovieRecommender:
             popularity_score = min(np.log10(vote_count) / 5, 1.0)  # Cap at 100k votes
             score += popularity_score * 0.1
 
-
+        # Year preference (10% weight)
         year_diff = abs(movie['release_year'] - preferences['avg_year'])
         year_score = max(0, 1 - (year_diff / (preferences['year_std'] * 2 + 1)))
         score += year_score * 0.1
