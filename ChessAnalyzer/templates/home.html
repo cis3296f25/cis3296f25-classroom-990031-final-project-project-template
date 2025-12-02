@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %} Home Page {% endblock %}
+{% block content %}
+    {% load static %}
+    <div class="titleHeader" style="text-align: left; padding-left: 10px;">
+        <h1>Chess Analysis API</h1>
+    </div>
+
+    <div class="container-md pt-3">
+        <p>
+            <img class="mx-auto d-block img-fluid img-thumbnail" src="{% static 'pics/chess_board-1.png' %}">
+        </p>
+    </div>
+    <div class="container-fluid text-center">
+        <h2>Welcome to the Chess Analysis Tool! To begin, click the button below to upload a file:</h2>
+        <a href="{% url 'upload' %}" class="btn btn-primary">Upload a PGN File</a>
+    </div>
+    <script>
+    </script>
+{% endblock %}
